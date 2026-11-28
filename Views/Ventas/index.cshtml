@@ -1,0 +1,623 @@
+@using System.Globalization
+@using Inventario.Models
+@model VentasIndexViewModel
+@{
+    ViewData["Title"] = "Vender";
+    var inv = CultureInfo.InvariantCulture;
+    var hoy = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-4)); // hora de República Dominicana
+}
+
+<link rel="stylesheet" href="~/css/ventas.css" asp-append-version="true" />
+
+<div class="ventana-backdrop">
+    <section class="ventana-flotante" role="dialog" aria-modal="true" aria-labelledby="titulo-ventana-vender">
+        <header class="ventana-flotante__barra">
+            <div class="ventana-flotante__identidad">
+                <span class="ventana-flotante__punto" aria-hidden="true"></span>
+                <h2 id="titulo-ventana-vender" class="ventana-flotante__titulo">Vender</h2>
+            </div>
+
+            <nav class="ventana-flotante__herramientas" aria-label="Opciones de facturación">
+                <button type="button" class="btn btn--nav" data-modal-target="modal-facturas">
+                    Facturas (@Model.Ventas.Count)
+                </button>
+                <button type="button" class="btn btn--nav" data-modal-target="modal-perfil">
+                    Perfil
+                </button>
+                <button type="button" class="btn btn--nav @(Model.SecuenciasVigentes.Count == 0 ? "btn--alerta" : "")" data-modal-target="modal-secuencias">
+                    NCF (@Model.SecuenciasVigentes.Count)
+                </button>
+                <button type="button" class="btn btn--nav" data-modal-target="modal-clientes">
+                    Clientes
+                </button>
+                <button type="button" class="btn btn--nav @(Model.VendedoresActivos.Count == 0 ? "btn--alerta" : "")" data-modal-target="modal-vendedores">
+                    Vendedores
+                </button>
+            </nav>
+
+            <a class="ventana-flotante__cerrar" asp-controller="Home" asp-action="Index" title="Cerrar y volver al panel" aria-label="Cerrar y volver al panel">✕</a>
+        </header>
+
+        <div class="ventana-flotante__cuerpo">
+            @if (TempData["Exito"] is string exito)
+            {
+                <p class="alert alert--ok" role="status">@exito</p>
+            }
+            @if (TempData["Error"] is string errorGeneral)
+            {
+                <p class="alert alert--error" role="alert">@errorGeneral</p>
+            }
+
+            @* ---------- Nueva venta ---------- *@
+            <section class="venta" aria-labelledby="titulo-venta">
+                <h3 id="titulo-venta" class="venta__titulo">Nueva venta</h3>
+
+                @if (!Model.ListoParaVender)
+                {
+                    <div class="alert alert--info" role="status">
+                        <p class="venta__aviso">Antes de vender te falta:</p>
+                        <ul class="lista-errores">
+                            @if (!Model.PerfilCompleto)
+                            {
+                                <li>
+                                    Completar el perfil de la empresa (teléfono y ubicación).
+                                    <button type="button" class="btn btn--mini" data-modal-target="modal-perfil">Completar ahora</button>
+                                </li>
+                            }
+                            @if (Model.VendedoresActivos.Count == 0)
+                            {
+                                <li>
+                                    Registrar al menos un vendedor.
+                                    <button type="button" class="btn btn--mini" data-modal-target="modal-vendedores">Agregar vendedor</button>
+                                </li>
+
+                                <script>
+                                    document.querySelector('#modal-vendedores form[asp-action="CrearVendedor"], #modal-vendedores form')?.addEventListener('submit', function (e) {
+                                        const input = this.querySelector('input[name="NuevoVendedor.Nombre"]');
+                                        if (!input) return;
+
+                                        const nuevoNombre = input.value.trim().toLowerCase();
+                                        const existentes = Array.from(document.querySelectorAll('#modal-vendedores tbody td:first-child'))
+                                            .map(td => td.textContent.trim().toLowerCase());
+
+                                        if (existentes.includes(nuevoNombre)) {
+                                            e.preventDefault();
+                                            alert('Ya existe un vendedor registrado con ese nombre.');
+                                            input.focus();
+                                        }
+                                    });
+                                </script>
+                            }
+                            @if (Model.SecuenciasVigentes.Count == 0)
+                            {
+                                <li>
+                                    Registrar una secuencia de NCF vigente, con números disponibles.
+                                    <button type="button" class="btn btn--mini" data-modal-target="modal-secuencias">Agregar secuencia NCF</button>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <form id="form-venta" asp-action="Cobrar" method="post" autocomplete="off"
+                          data-buscar-url="@Url.Action("Buscar")">
+
+                        <div class="buscador">
+                            <label for="buscar-producto" class="sr-only">Buscar producto</label>
+                            <input type="search" id="buscar-producto" class="buscador__entrada" autocomplete="off"
+                                   placeholder="Buscar por nombre, código de lote o emoji (ej: teléfono, 004, 📱)" />
+                            <ul id="resultados" class="resultados" hidden></ul>
+                        </div>
+
+                        <div class="tabla-envoltura">
+                            <table class="tabla-venta">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Producto</th>
+                                        <th scope="col" class="num">Precio</th>
+                                        <th scope="col" class="num">Cantidad</th>
+                                        <th scope="col" class="num">ITBIS</th>
+                                        <th scope="col" class="num">Valor</th>
+                                        <th scope="col"><span class="sr-only">Quitar</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="carrito">
+                                    <tr id="carrito-vacio">
+                                        <td colspan="6" class="carrito__vacio">Busca un producto para agregarlo a la factura.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="venta__datos formulario">
+                            <div class="field">
+                                <label for="ClienteId">Cliente</label>
+                                <select id="ClienteId" name="ClienteId">
+                                    <option value="">Consumidor final</option>
+                                    @foreach (var c in Model.ClientesActivos)
+                                    {
+                                        <option value="@c.Id">@(c.Nombre + (string.IsNullOrEmpty(c.Documento) ? "" : " - " + c.Documento))</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="VendedorId">Vendedor</label>
+                                <select id="VendedorId" name="VendedorId" required>
+                                    @if (Model.VendedoresActivos.Count > 1)
+                                    {
+                                        <option value="">Selecciona un vendedor</option>
+                                    }
+                                    @foreach (var v in Model.VendedoresActivos)
+                                    {
+                                        <option value="@v.Id">@v.Nombre</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="SecuenciaId">Comprobante</label>
+                                <select id="SecuenciaId" name="SecuenciaId" required>
+                                    @foreach (var s in Model.SecuenciasVigentes)
+                                    {
+                                        <option value="@s.Id">@(s.Tipo + " - " + s.Descripcion + " (quedan " + s.Disponibles.ToString("N0", inv) + ")")</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="FormaPago">Forma de pago</label>
+                                <select id="FormaPago" name="FormaPago" required>
+                                    <option value="Efectivo">Efectivo</option>
+                                    <option value="Tarjeta">Tarjeta</option>
+                                    <option value="Transferencia">Transferencia</option>
+                                    <option value="Credito" disabled>Crédito (próximamente)</option>
+                                </select>
+                            </div>
+
+                            <div class="field" id="campo-efectivo">
+                                <label for="EfectivoRecibido">Efectivo recibido</label>
+                                <input type="number" id="EfectivoRecibido" name="EfectivoRecibido" min="0" step="any" inputmode="decimal" />
+                            </div>
+                        </div>
+
+                        <dl class="totales-venta">
+                            <div><dt>Subtotal</dt><dd><output id="venta-subtotal">0.00</output></dd></div>
+                            <div><dt>ITBIS</dt><dd><output id="venta-itbis">0.00</output></dd></div>
+                            <div class="totales-venta__final"><dt>Total a pagar</dt><dd>RD$ <output id="venta-total">0.00</output></dd></div>
+                            <div id="fila-cambio"><dt>Cambio</dt><dd><output id="venta-cambio">0.00</output></dd></div>
+                        </dl>
+
+                        <div id="errores-venta" class="alert alert--error" role="alert" hidden></div>
+
+                        <div class="formulario__acciones">
+                            <button type="submit" id="boton-cobrar" class="btn btn--primary">Cobrar y generar factura</button>
+                        </div>
+                    </form>
+                }
+            </section>
+        </div>
+    </section>
+</div>
+
+@* ================= SUB-VENTANAS FLOTANTES (MODALES) ================= *@
+
+@* ---------- Modal: Facturas emitidas ---------- *@
+<dialog id="modal-facturas" class="modal-flotante">
+    <div class="modal-flotante__caja">
+        <header class="modal-flotante__barra">
+            <h3 class="modal-flotante__titulo">Facturas emitidas</h3>
+            <button type="button" class="modal-flotante__cerrar" data-modal-cerrar aria-label="Cerrar">✕</button>
+        </header>
+        <div class="modal-flotante__cuerpo">
+            @if (Model.Ventas.Count == 0)
+            {
+                <p class="panel__ayuda">Todavía no has emitido ninguna factura.</p>
+            }
+            else
+            {
+                <div class="tabla-envoltura">
+                    <table class="tabla-sec">
+                        <thead>
+                            <tr>
+                                <th scope="col">NCF</th>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Cliente</th>
+                                <th scope="col">Vendedor</th>
+                                <th scope="col">Pago</th>
+                                <th scope="col" class="num">Total</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col"><span class="sr-only">Acciones</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in Model.Ventas)
+                            {
+                                <tr>
+                                    <td><strong>@v.Ncf</strong></td>
+                                    <td>@v.FechaHora.AddHours(-4).ToString("dd/MM/yyyy hh:mm tt", inv)</td>
+                                    <td>@v.ClienteNombre</td>
+                                    <td>@v.VendedorNombre</td>
+                                    <td>@v.FormaPago</td>
+                                    <td class="num">@v.Total.ToString("N2", inv)</td>
+                                    <td>
+                                        <span class="estado estado--@v.Estado.ToLowerInvariant()">@v.Estado</span>
+                                        @if (string.Equals(v.Estado, Venta.Anulada, StringComparison.Ordinal))
+                                        {
+                                            <small class="field__ayuda">@v.MotivoAnulacion</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a class="btn btn--mini" asp-action="Ticket" asp-route-id="@v.Id">Ver ticket</a>
+                                        @if (string.Equals(v.Estado, Venta.Emitida, StringComparison.Ordinal))
+                                        {
+                                            <details class="anular">
+                                                <summary class="btn btn--mini">Anular producto</summary>
+                                                <div class="anular__detalle">
+                                                    @foreach (var linea in v.Lineas)
+                                                    {
+                                                        var restante = linea.Cantidad - linea.CantidadAnulada;
+                                                        <div class="anular__linea">
+                                                            <span>
+                                                                <strong>@linea.Descripcion</strong>
+                                                                (Activos: @restante.ToString("0.##", inv) / @linea.Cantidad.ToString("0.##", inv))
+                                                            </span>
+                                                            @if (restante > 0)
+                                                            {
+                                                                <form asp-action="ReembolsarProducto" method="post" class="anular__form">
+                                                                    <input type="hidden" name="ventaId" value="@v.Id" />
+                                                                    <input type="hidden" name="ventaLineaId" value="@linea.Id" />
+                                                                    <input type="number" name="cantidad" min="0.01" max="@restante.ToString(inv)" step="any"
+                                                                           value="@restante.ToString(inv)" required aria-label="Cantidad a anular" />
+                                                                    <input type="text" name="motivo" required minlength="5" maxlength="200"
+                                                                           placeholder="Motivo del producto" aria-label="Motivo del producto" />
+                                                                    <button type="submit" class="btn btn--mini">Anular ítem</button>
+                                                                </form>
+                                                            }
+                                                            else
+                                                            {
+                                                                <small class="field__ayuda">Ítem anulado (@linea.MotivoAnulacion)</small>
+                                                            }
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </details>
+
+                                            <details class="anular">
+                                                <summary class="btn btn--mini">Anular factura</summary>
+                                                <form asp-action="Anular" method="post" class="anular__form">
+                                                    <input type="hidden" name="id" value="@v.Id" />
+                                                    <input type="text" name="motivo" required minlength="5" maxlength="200"
+                                                           placeholder="Motivo de la anulación" aria-label="Motivo de la anulación" />
+                                                    <button type="submit" class="btn btn--mini">Confirmar anulación</button>
+                                                </form>
+                                            </details>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</dialog>
+
+@* ---------- Modal: Perfil de la empresa ---------- *@
+<dialog id="modal-perfil" class="modal-flotante" data-abrir="@(Model.AbrirPerfil ? "1" : "0")">
+    <div class="modal-flotante__caja">
+        <header class="modal-flotante__barra">
+            <h3 class="modal-flotante__titulo">Perfil de la empresa</h3>
+            <button type="button" class="modal-flotante__cerrar" data-modal-cerrar aria-label="Cerrar">✕</button>
+        </header>
+        <div class="modal-flotante__cuerpo">
+            @if (Model.ErroresPerfil.Count > 0)
+            {
+                <div class="alert alert--error" role="alert">
+                    <ul class="lista-errores">
+                        @foreach (var error in Model.ErroresPerfil) { <li>@error</li> }
+                    </ul>
+                </div>
+            }
+
+            <p class="panel__ayuda">Estos datos salen impresos en cada factura. Cada factura guarda una copia, así que si cambias algo aquí, las facturas anteriores no se alteran.</p>
+
+            <form asp-action="GuardarPerfil" method="post" enctype="multipart/form-data" autocomplete="off" class="formulario">
+                <div class="field">
+                    <label for="nombre-empresa">Nombre de la empresa</label>
+                    <input id="nombre-empresa" type="text" value="@Model.Perfil.NombreEmpresa" readonly />
+                    <p class="field__ayuda">Es el nombre con el que registraste la empresa.</p>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Perfil.Telefono">Teléfono (obligatorio)</label>
+                    <input asp-for="Perfil.Telefono" type="tel" inputmode="tel" maxlength="20" required placeholder="809-555-0100" />
+                </div>
+
+                <div class="field formulario__ancho">
+                    <label asp-for="Perfil.Ubicacion">Ubicación (obligatoria)</label>
+                    <input asp-for="Perfil.Ubicacion" type="text" maxlength="150" required placeholder="Calle, número y sector" />
+                </div>
+
+                <div class="field">
+                    <label asp-for="Perfil.Rnc">RNC (opcional)</label>
+                    <input asp-for="Perfil.Rnc" type="text" inputmode="numeric" maxlength="11" pattern="([0-9]{9}|[0-9]{11})" placeholder="Solo números" />
+                    <p class="field__ayuda">Déjalo vacío si tu empresa no tiene RNC.</p>
+                </div>
+
+                <div class="field formulario__ancho">
+                    <label asp-for="Perfil.Eslogan">Eslogan o detalle de la empresa (opcional)</label>
+                    <input asp-for="Perfil.Eslogan" type="text" maxlength="120" placeholder="Gracias por comprar aquí y preferir nuestro servicio" />
+                    <p class="field__ayuda">Sale al final de la factura.</p>
+                </div>
+
+                <div class="formulario__acciones">
+                    <button type="submit" class="btn btn--primary">Guardar perfil</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</dialog>
+
+@* ---------- Modal: Secuencias de NCF ---------- *@
+<dialog id="modal-secuencias" class="modal-flotante" data-abrir="@(Model.AbrirSecuencias ? "1" : "0")">
+    <div class="modal-flotante__caja">
+        <header class="modal-flotante__barra">
+            <h3 class="modal-flotante__titulo">Secuencias de comprobantes (NCF)</h3>
+            <button type="button" class="modal-flotante__cerrar" data-modal-cerrar aria-label="Cerrar">✕</button>
+        </header>
+        <div class="modal-flotante__cuerpo">
+            @if (Model.ErroresSecuencia.Count > 0)
+            {
+                <div class="alert alert--error" role="alert">
+                    <ul class="lista-errores">
+                        @foreach (var error in Model.ErroresSecuencia) { <li>@error</li> }
+                    </ul>
+                </div>
+            }
+
+            <p class="panel__ayuda">Registra cada tipo de comprobante que te autorizó la DGII, con su rango. El sistema numera solo, empezando en el número inicial. Por ejemplo: tipo B02, del 1 al 500.</p>
+
+            <form asp-action="CrearSecuencia" method="post" autocomplete="off" class="formulario">
+                <div class="field">
+                    <label asp-for="NuevaSecuencia.Tipo">Tipo</label>
+                    <input asp-for="NuevaSecuencia.Tipo" type="text" class="en-mayusculas" maxlength="3" required pattern="[Bb][0-9]{2}" placeholder="B02" />
+                </div>
+
+                <div class="field">
+                    <label asp-for="NuevaSecuencia.Descripcion">Descripción</label>
+                    <input asp-for="NuevaSecuencia.Descripcion" type="text" maxlength="60" required placeholder="Factura de consumo" />
+                </div>
+
+                <div class="field">
+                    <label asp-for="NuevaSecuencia.Desde">Desde el número</label>
+                    <input asp-for="NuevaSecuencia.Desde" type="number" min="1" max="99999999" step="1" required inputmode="numeric" />
+                </div>
+
+                <div class="field">
+                    <label asp-for="NuevaSecuencia.Hasta">Hasta el número</label>
+                    <input asp-for="NuevaSecuencia.Hasta" type="number" min="1" max="99999999" step="1" required inputmode="numeric" />
+                </div>
+
+                <div class="field">
+                    <label for="NuevaSecuencia_FechaVencimiento">Vence (opcional)</label>
+                    <input id="NuevaSecuencia_FechaVencimiento" name="NuevaSecuencia.FechaVencimiento" type="date"
+                           value="@(Model.NuevaSecuencia.FechaVencimiento?.ToString("yyyy-MM-dd", inv))" />
+                </div>
+
+                <div class="field casilla">
+                    <input asp-for="NuevaSecuencia.ExigeRncCliente" type="checkbox" />
+                    <label asp-for="NuevaSecuencia.ExigeRncCliente">Exige RNC del cliente</label>
+                </div>
+
+                <div class="formulario__acciones">
+                    <button type="submit" class="btn btn--primary">Agregar secuencia</button>
+                </div>
+            </form>
+
+            @if (Model.Secuencias.Count == 0)
+            {
+                <p class="panel__ayuda">Todavía no has registrado ninguna secuencia.</p>
+            }
+            else
+            {
+                <div class="tabla-envoltura">
+                    <table class="tabla-sec">
+                        <thead>
+                            <tr>
+                                <th scope="col">Tipo</th>
+                                <th scope="col">Descripción</th>
+                                <th scope="col" class="num">Desde</th>
+                                <th scope="col" class="num">Hasta</th>
+                                <th scope="col" class="num">Siguiente</th>
+                                <th scope="col" class="num">Disponibles</th>
+                                <th scope="col">Vence</th>
+                                <th scope="col">Exige RNC</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col"><span class="sr-only">Acción</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.Secuencias)
+                            {
+                                var estado = s.Estado(hoy);
+                                <tr>
+                                    <td><strong>@s.Tipo</strong></td>
+                                    <td>@s.Descripcion</td>
+                                    <td class="num">@s.Desde.ToString("N0", inv)</td>
+                                    <td class="num">@s.Hasta.ToString("N0", inv)</td>
+                                    <td class="num">@s.Siguiente.ToString("N0", inv)</td>
+                                    <td class="num">@s.Disponibles.ToString("N0", inv)</td>
+                                    <td>@(s.FechaVencimiento?.ToString("dd/MM/yyyy", inv) ?? "—")</td>
+                                    <td>@(s.ExigeRncCliente ? "Sí" : "No")</td>
+                                    <td><span class="estado estado--@estado.ToLowerInvariant()">@estado</span></td>
+                                    <td>
+                                        <form asp-action="CambiarEstadoSecuencia" method="post">
+                                            <input type="hidden" name="id" value="@s.Id" />
+                                            <input type="hidden" name="activa" value="@(s.Activa ? "false" : "true")" />
+                                            <button type="submit" class="btn btn--mini">@(s.Activa ? "Desactivar" : "Activar")</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</dialog>
+
+@* ---------- Modal: Clientes ---------- *@
+<dialog id="modal-clientes" class="modal-flotante" data-abrir="@(Model.AbrirClientes ? "1" : "0")">
+    <div class="modal-flotante__caja">
+        <header class="modal-flotante__barra">
+            <h3 class="modal-flotante__titulo">Clientes</h3>
+            <button type="button" class="modal-flotante__cerrar" data-modal-cerrar aria-label="Cerrar">✕</button>
+        </header>
+        <div class="modal-flotante__cuerpo">
+            @if (Model.ErroresCliente.Count > 0)
+            {
+                <div class="alert alert--error" role="alert">
+                    <ul class="lista-errores">
+                        @foreach (var error in Model.ErroresCliente) { <li>@error</li> }
+                    </ul>
+                </div>
+            }
+
+            <p class="panel__ayuda">En una venta de contado puedes usar «Consumidor final» sin registrar al cliente. El RNC o la cédula es obligatorio solo para los comprobantes que lo exigen.</p>
+
+            <form asp-action="CrearCliente" method="post" autocomplete="off" class="formulario">
+                <div class="field">
+                    <label asp-for="NuevoCliente.Nombre">Nombre</label>
+                    <input asp-for="NuevoCliente.Nombre" type="text" maxlength="100" required />
+                </div>
+                <div class="field">
+                    <label asp-for="NuevoCliente.Telefono">Teléfono (opcional)</label>
+                    <input asp-for="NuevoCliente.Telefono" type="tel" inputmode="tel" maxlength="20" />
+                </div>
+                <div class="field">
+                    <label asp-for="NuevoCliente.Documento">RNC o cédula (opcional)</label>
+                    <input asp-for="NuevoCliente.Documento" type="text" inputmode="numeric" maxlength="11" pattern="([0-9]{9}|[0-9]{11})" placeholder="Solo números" />
+                </div>
+                <div class="formulario__acciones">
+                    <button type="submit" class="btn btn--primary">Agregar cliente</button>
+                </div>
+            </form>
+
+            @if (Model.Clientes.Count == 0)
+            {
+                <p class="panel__ayuda">Todavía no has registrado clientes.</p>
+            }
+            else
+            {
+                <div class="tabla-envoltura">
+                    <table class="tabla-sec tabla-sec--corta">
+                        <thead>
+                            <tr>
+                                <th scope="col">Nombre</th>
+                                <th scope="col">Teléfono</th>
+                                <th scope="col">RNC / cédula</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col"><span class="sr-only">Acción</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model.Clientes)
+                            {
+                                <tr>
+                                    <td>@c.Nombre</td>
+                                    <td>@(c.Telefono ?? "—")</td>
+                                    <td>@(c.Documento ?? "—")</td>
+                                    <td><span class="estado @(c.Activo ? "estado--vigente" : "estado--inactiva")">@(c.Activo ? "Activo" : "Inactivo")</span></td>
+                                    <td>
+                                        <form asp-action="CambiarEstadoCliente" method="post">
+                                            <input type="hidden" name="id" value="@c.Id" />
+                                            <input type="hidden" name="activo" value="@(c.Activo ? "false" : "true")" />
+                                            <button type="submit" class="btn btn--mini">@(c.Activo ? "Desactivar" : "Activar")</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</dialog>
+
+@* ---------- Modal: Vendedores ---------- *@
+<dialog id="modal-vendedores" class="modal-flotante" data-abrir="@(Model.AbrirVendedores ? "1" : "0")">
+    <div class="modal-flotante__caja">
+        <header class="modal-flotante__barra">
+            <h3 class="modal-flotante__titulo">Vendedores</h3>
+            <button type="button" class="modal-flotante__cerrar" data-modal-cerrar aria-label="Cerrar">✕</button>
+        </header>
+        <div class="modal-flotante__cuerpo">
+            @if (Model.ErroresVendedor.Count > 0)
+            {
+                <div class="alert alert--error" role="alert">
+                    <ul class="lista-errores">
+                        @foreach (var error in Model.ErroresVendedor) { <li>@error</li> }
+                    </ul>
+                </div>
+            }
+
+            <p class="panel__ayuda">El vendedor que elijas al cobrar sale impreso en la factura.</p>
+
+            <form asp-action="CrearVendedor" method="post" autocomplete="off" class="formulario">
+                <div class="field">
+                    <label asp-for="NuevoVendedor.Nombre">Nombre del vendedor</label>
+                    <input asp-for="NuevoVendedor.Nombre" type="text" maxlength="80" required />
+                </div>
+                <div class="formulario__acciones">
+                    <button type="submit" class="btn btn--primary">Agregar vendedor</button>
+                </div>
+            </form>
+
+            @if (Model.Vendedores.Count == 0)
+            {
+                <p class="panel__ayuda">Todavía no has registrado vendedores.</p>
+            }
+            else
+            {
+                <div class="tabla-envoltura">
+                    <table class="tabla-sec tabla-sec--corta">
+                        <thead>
+                            <tr>
+                                <th scope="col">Nombre</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col"><span class="sr-only">Acción</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in Model.Vendedores)
+                            {
+                                <tr>
+                                    <td>@v.Nombre</td>
+                                    <td><span class="estado @(v.Activo ? "estado--vigente" : "estado--inactiva")">@(v.Activo ? "Activo" : "Inactivo")</span></td>
+                                    <td>
+                                        <form asp-action="CambiarEstadoVendedor" method="post">
+                                            <input type="hidden" name="id" value="@v.Id" />
+                                            <input type="hidden" name="activo" value="@(v.Activo ? "false" : "true")" />
+                                            <button type="submit" class="btn btn--mini">@(v.Activo ? "Desactivar" : "Activar")</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</dialog>
+
+<script src="~/js/ventas-modales.js" asp-append-version="true" defer></script>
+@if (Model.ListoParaVender)
+{
+    <script src="~/js/venta.js" asp-append-version="true" defer></script>
+}

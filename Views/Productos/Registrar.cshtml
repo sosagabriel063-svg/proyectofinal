@@ -1,0 +1,211 @@
+@using System.Globalization
+@using Inventario.Models
+@using Inventario.Services
+@model RegistrarEntradaViewModel
+@{
+    var editando = Model.EntradaId is not null;
+    var titulo = editando ? $"Editar entrada #{Model.EntradaId}" : "Registrar productos";
+    ViewData["Title"] = titulo;
+
+    var impuestoPorDefecto = Model.ImpuestosDisponibles.Select(i => i.Id).FirstOrDefault();
+    var lineas = Model.Lineas.Count > 0
+        ? Model.Lineas
+        : new List<LineaEntradaViewModel> { new() { ImpuestoId = impuestoPorDefecto } };
+    var inv = CultureInfo.InvariantCulture;
+}
+
+<link rel="stylesheet" href="~/css/registrar-productos.css" asp-append-version="true" />
+
+<section class="entrada">
+    <div class="entrada__encabezado">
+        <h2 class="entrada__titulo">@titulo</h2>
+        @if (editando)
+        {
+            <a class="entrada__volver" asp-action="Registrar">Cancelar y volver</a>
+        }
+        else
+        {
+            <a class="entrada__volver" asp-controller="Home" asp-action="Index">Volver al panel</a>
+        }
+    </div>
+
+    @if (TempData["Exito"] is string exito)
+    {
+        <p class="alert alert--ok" role="status">@exito</p>
+    }
+    @if (TempData["Error"] is string errorGeneral)
+    {
+        <p class="alert alert--error" role="alert">@errorGeneral</p>
+    }
+
+    @if (Model.Errores.Count > 0)
+    {
+        <div class="alert alert--error" role="alert">
+            <ul class="entrada__errores">
+                @foreach (var error in Model.Errores)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <form id="form-entrada" asp-action="@(editando ? "Editar" : "Registrar")" asp-route-id="@Model.EntradaId" method="post" autocomplete="off"
+          data-emoji-url="@Url.Action("Emoji", "Productos")"
+          data-emoji-defecto="@EmojiProductos.Defecto"
+          data-editando="@(editando ? "1" : "0")">
+
+        <div class="entrada__cabecera">
+            <div class="field entrada__fecha">
+                <label for="Fecha">Fecha</label>
+                <input type="date" id="Fecha" name="Fecha" value="@(Model.Fecha?.ToString("yyyy-MM-dd"))" required />
+            </div>
+
+            <div class="modo" role="radiogroup" aria-labelledby="modo-titulo">
+                <span id="modo-titulo" class="modo__titulo">Los precios que escribes</span>
+                <div class="modo__opciones">
+                    <label class="modo__opcion">
+                        <input type="radio" name="PreciosIncluyenItbis" value="false" @(Model.PreciosIncluyenItbis ? "" : "checked") />
+                        <span>No incluyen ITBIS</span>
+                    </label>
+                    <label class="modo__opcion">
+                        <input type="radio" name="PreciosIncluyenItbis" value="true" @(Model.PreciosIncluyenItbis ? "checked" : "") />
+                        <span>Ya incluyen ITBIS</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabla-envoltura">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th scope="col">Artículo</th>
+                        <th scope="col">Lote</th>
+                        <th scope="col">Cantidad</th>
+                        <th scope="col">Costo unitario</th>
+                        <th scope="col">Precio de venta</th>
+                        <th scope="col">Impuesto</th>
+                        <th scope="col" class="num">Subtotal</th>
+                        <th scope="col" class="num">ITBIS</th>
+                        <th scope="col" class="num">Total</th>
+                        <th scope="col"><span class="sr-only">Quitar</span></th>
+                    </tr>
+                </thead>
+                <tbody id="lineas">
+                    @for (var i = 0; i < lineas.Count; i++)
+                    {
+                        <partial name="_LineaEntrada" model="@(new FilaEntrada(i.ToString(), lineas[i], Model.ImpuestosDisponibles))" />
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="totales">
+                        <th scope="row" colspan="6">Totales de la entrada</th>
+                        <td class="linea__monto" data-label="Subtotal"><output id="total-subtotal">0.00</output></td>
+                        <td class="linea__monto" data-label="ITBIS"><output id="total-itbis">0.00</output></td>
+                        <td class="linea__monto linea__monto--final" data-label="Total"><output id="total-general">0.00</output></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="entrada__acciones">
+            <button type="button" id="agregar-linea" class="btn btn--secundario">Agregar artículo</button>
+            <button type="submit" class="btn btn--primary">@(editando ? "Guardar cambios" : "Guardar entrada")</button>
+        </div>
+        <p class="entrada__nota">
+            Los montos de la tabla son una vista previa: al guardar, el servidor recalcula todo. El precio de venta sigue la misma opción de arriba (con o sin ITBIS).
+            El emoji se busca solo al escribir el nombre; si quieres otro, bórralo y escribe el que prefieras (Windows + punto abre el panel de emojis).
+        </p>
+    </form>
+
+    @if (!editando)
+    {
+        <section class="historial" aria-labelledby="historial-titulo">
+            <div class="historial__encabezado">
+                <h3 id="historial-titulo" class="historial__titulo">Entradas registradas</h3>
+                <input type="search" id="buscar-historial" class="historial__buscar"
+                       placeholder="Buscar por artículo o lote" aria-label="Buscar en el historial" />
+            </div>
+
+            @if (Model.Historial.Count == 0)
+            {
+                <p class="historial__vacio">Todavía no hay entradas registradas.</p>
+            }
+
+            @foreach (var entrada in Model.Historial)
+            {
+                <article class="entrada-hist">
+                    <div class="entrada-hist__cabecera">
+                        <div class="entrada-hist__datos">
+                            <strong>Entrada #@entrada.Id</strong>
+                            <span>@entrada.Fecha.ToString("dd/MM/yyyy")</span>
+                            <span class="etiqueta">@(entrada.PreciosIncluyenItbis ? "Precios con ITBIS" : "Precios sin ITBIS")</span>
+                            @if (entrada.ModificadoEn is not null)
+                            {
+                                <span class="etiqueta etiqueta--editada">Editada</span>
+                            }
+                        </div>
+                        <div class="entrada-hist__total">Total RD$ @entrada.Total.ToString("N2", inv)</div>
+                        <a class="btn btn--quitar" asp-action="Editar" asp-route-id="@entrada.Id">Editar</a>
+                    </div>
+
+                    <div class="tabla-envoltura">
+                        <table class="tabla tabla--hist">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Artículo</th>
+                                    <th scope="col">Lote</th>
+                                    <th scope="col" class="num">Cantidad</th>
+                                    <th scope="col" class="num">Existencia</th>
+                                    <th scope="col" class="num">Costo unitario</th>
+                                    <th scope="col" class="num">Precio de venta</th>
+                                    <th scope="col">Impuesto</th>
+                                    <th scope="col" class="num">Subtotal</th>
+                                    <th scope="col" class="num">ITBIS</th>
+                                    <th scope="col" class="num">Total</th>
+                                    <th scope="col"><span class="sr-only">Eliminar</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var l in entrada.Lineas)
+                                {
+                                    <tr>
+                                        <td data-label="Artículo"><span class="hist__emoji" aria-hidden="true">@l.Emoji</span> @l.Articulo</td>
+                                        <td data-label="Lote">@l.Lote</td>
+                                        <td class="num" data-label="Cantidad">@l.Cantidad.ToString("0.###", inv)</td>
+                                        <td class="num" data-label="Existencia">@l.Existencia.ToString("0.###", inv)</td>
+                                        <td class="num" data-label="Costo unitario">@l.PrecioUnitario.ToString("N2", inv)</td>
+                                        <td class="num" data-label="Precio de venta">@(l.PrecioVenta > 0 ? l.PrecioVenta.ToString("N2", inv) : "—")</td>
+                                        <td data-label="Impuesto">@(l.TasaAplicada == 0 ? "Exento" : "ITBIS " + (l.TasaAplicada * 100).ToString("0.##", inv) + "%")</td>
+                                        <td class="num" data-label="Subtotal">@l.Subtotal.ToString("N2", inv)</td>
+                                        <td class="num" data-label="ITBIS">@l.Itbis.ToString("N2", inv)</td>
+                                        <td class="num" data-label="Total">@l.Total.ToString("N2", inv)</td>
+                                        <td data-label="Eliminar">
+                                            <form asp-action="EliminarLinea" method="post">
+                                                <input type="hidden" name="id" value="@l.Id" />
+                                                <button type="submit" class="btn btn--quitar">Eliminar</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            }
+
+            @if (Model.Historial.Count >= 50)
+            {
+                <p class="entrada__nota">Se muestran las últimas 50 entradas.</p>
+            }
+        </section>
+    }
+</section>
+
+<template id="plantilla-linea">
+    <partial name="_LineaEntrada" model="@(new FilaEntrada("__i__", new LineaEntradaViewModel { ImpuestoId = impuestoPorDefecto }, Model.ImpuestosDisponibles))" />
+</template>
+
+<script src="~/js/registrar-productos.js" asp-append-version="true" defer></script>

@@ -1,0 +1,283 @@
+.est-page {
+    --vino: #5c162e;
+    --vino-oscuro: #3e0d1e;
+    --grafito: #1e2026;
+    --grafito-panel: #262930;
+    --borde: #3c404d;
+    --texto: #f4f5f7;
+    --muted: #bcc2ce;
+    --verde: #266948;
+    --rojo: #9e2334;
+
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+    color: var(--texto);
+}
+
+@keyframes estSubir {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.est-page.est-anim-entrada {
+    animation: estSubir 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.est-page .est-anim-card {
+    animation: estSubir 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.est-page .est-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+
+.est-page .est-header h1 {
+    margin: 0;
+    font-size: 1.65rem;
+    color: var(--texto);
+}
+
+.est-page .est-sub {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+
+.est-page .est-filtro-barra {
+    display: flex;
+    gap: 0.9rem;
+    align-items: end;
+    flex-wrap: wrap;
+    background: var(--grafito-panel);
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.est-page .est-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.est-page .est-campo label {
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+.est-page .est-campo input[type="date"] {
+    background: var(--grafito);
+    color: var(--texto);
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    padding: 0.5rem 0.7rem;
+}
+
+.est-page .est-btn {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0.58rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.est-page .est-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+}
+
+.est-page .est-btn-vino {
+    background: var(--vino);
+    color: #fff;
+}
+
+.est-page .est-btn-secundario {
+    background: var(--grafito-panel);
+    color: var(--texto);
+    border-color: var(--borde);
+}
+
+.est-page .est-btn-pdf {
+    background: var(--vino);
+    color: #fff;
+    font-size: 0.85rem;
+    padding: 0.45rem 0.8rem;
+}
+
+.est-page .est-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.est-page .est-kpi {
+    background: var(--grafito-panel);
+    border: 1px solid var(--borde);
+    border-left: 5px solid var(--vino);
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.est-page .est-kpi-verde { border-left-color: var(--verde); }
+.est-page .est-kpi-vino { border-left-color: var(--rojo); }
+.est-page .est-kpi-grafito { border-left-color: #9e4766; }
+
+.est-page .est-kpi span { color: var(--muted); font-size: 0.85rem; }
+.est-page .est-kpi strong { font-size: 1.45rem; color: var(--texto); }
+.est-page .est-kpi small { color: var(--muted); font-size: 0.78rem; }
+
+.est-page .est-grid-graficos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.est-page .est-card {
+    background: var(--grafito-panel);
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+}
+
+.est-page .est-card h2 {
+    margin: 0 0 0.85rem;
+    font-size: 1.05rem;
+    color: var(--texto);
+}
+
+.est-page .est-card canvas {
+    width: 100%;
+    display: block;
+}
+
+.est-page .est-rankings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.est-page .est-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.est-page .est-tabla th,
+.est-page .est-tabla td {
+    padding: 0.55rem 0.4rem;
+    border-bottom: 1px solid var(--borde);
+    text-align: left;
+}
+
+.est-page .est-pos { color: #58c98f; font-weight: 600; }
+.est-page .est-neg { color: #ff7a8a; font-weight: 600; }
+.est-page .est-vacio { color: var(--muted); font-size: 0.9rem; }
+
+.est-page .est-acordeones h2 {
+    margin: 0 0 0.85rem;
+    font-size: 1.15rem;
+    color: var(--texto);
+}
+
+.est-page .est-mes {
+    background: var(--grafito-panel);
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    margin-bottom: 0.75rem;
+    overflow: hidden;
+}
+
+.est-page .est-mes-resumen {
+    list-style: none;
+    cursor: pointer;
+    padding: 0.9rem 1.1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    background: linear-gradient(90deg, rgba(92, 22, 46, 0.35), transparent);
+}
+
+.est-page .est-mes-titulo {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--texto);
+}
+
+.est-page .est-mes-cifras {
+    font-size: 0.86rem;
+    color: var(--muted);
+}
+
+.est-page .est-semanas-lista {
+    padding: 0.6rem 1.1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    border-top: 1px solid var(--borde);
+}
+
+.est-page .est-semana-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--grafito);
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+}
+
+.est-page .est-semana-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.est-page .est-semana-info small {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.est-page .est-badge-actual {
+    background: var(--vino);
+    color: #fff;
+    font-size: 0.72rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    margin-left: 0.4rem;
+}
+
+@media print {
+    .no-print { display: none !important; }
+    body, .est-page, .est-page .est-card, .est-page .est-kpi, .est-page .est-mes, .est-page .est-semana-fila {
+        background: #fff !important;
+        color: #111 !important;
+        border-color: #ccc !important;
+    }
+}

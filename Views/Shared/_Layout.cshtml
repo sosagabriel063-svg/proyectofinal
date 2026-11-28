@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Inventario</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+
+<body>
+    @{
+        var primarioLayout = ViewData["ColorPrimario"] as string
+            ?? User.FindFirst("ColorPrimario")?.Value
+            ?? "#ad405b";
+        var fondoLayout = ViewData["ColorFondo"] as string
+            ?? User.FindFirst("ColorFondo")?.Value
+            ?? "#6d3a46";
+    }
+    <div id="tema-datos" data-primario="@primarioLayout" data-fondo="@fondoLayout" hidden></div>
+
+    <header class="topbar">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <h1 class="topbar__empresa">@User.FindFirst("empresa")?.Value</h1>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit" class="btn btn--ghost">Cerrar sesión</button>
+            </form>
+        }
+        else
+        {
+            <h1 class="topbar__empresa">Sistema de Inventario</h1>
+        }
+    </header>
+
+    <main class="container">
+        @RenderBody()
+    </main>
+
+    <script src="~/js/personalizar.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

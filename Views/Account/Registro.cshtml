@@ -1,0 +1,43 @@
+@model RegistroViewModel
+@{
+    ViewData["Title"] = "Registro";
+}
+
+<section class="card">
+    <h2 class="card__title">Registrar empresa</h2>
+
+    @if (TempData["Aviso"] is string aviso)
+    {
+        <p class="alert alert--info">@aviso</p>
+    }
+
+    <form asp-action="Registro" method="post" autocomplete="off">
+        <div asp-validation-summary="ModelOnly" class="alert alert--error"></div>
+
+        <div class="field">
+            <label asp-for="NombreEmpresa">Nombre de la empresa</label>
+            <input asp-for="NombreEmpresa" required minlength="2" maxlength="100" />
+            <span asp-validation-for="NombreEmpresa" class="field__error"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Admin">Admin</label>
+            <input asp-for="Admin" required minlength="2" maxlength="50"
+                   pattern="[A-Za-z0-9._\-]{2,50}" autocomplete="username" />
+            <span asp-validation-for="Admin" class="field__error"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Rnc">Contraseña</label>
+            <input asp-for="Rnc" type="password" inputmode="numeric" required
+                   minlength="2" maxlength="11" pattern="[0-9]{2,11}" autocomplete="off" />
+            <span asp-validation-for="Rnc" class="field__error"></span>
+        </div>
+
+        <button type="submit" class="btn btn--primary">Registrar</button>
+    </form>
+
+    <p class="card__footer">
+        ¿Ya tienes cuenta? <a asp-action="Login">Inicia sesión</a>
+    </p>
+</section>

@@ -1,0 +1,50 @@
+@using System.Globalization
+@using Inventario.Models
+@using Inventario.Services
+@model FilaEntrada
+@{
+    var l = Model.Linea;
+    var n = Model.Indice;
+    var emoji = EmojiProductos.EsEmojiValido(l.Emoji) ? l.Emoji.Trim() : EmojiProductos.Defecto;
+}
+<tr class="linea">
+    <td class="linea__articulo" data-label="Artículo">
+        <input type="hidden" name="Lineas[@n].Id" value="@(l.Id?.ToString(CultureInfo.InvariantCulture))" />
+        <input type="text" class="linea__emoji" name="Lineas[@n].Emoji" value="@emoji" maxlength="16"
+               aria-label="Icono del producto" title="Icono del producto (se busca solo al escribir el nombre)" />
+        <input type="text" class="linea__nombre" name="Lineas[@n].Articulo" value="@l.Articulo" maxlength="100" required
+               placeholder="Ej: Teléfono Samsung A15" aria-label="Artículo" />
+    </td>
+    <td data-label="Lote">
+        <input type="text" name="Lineas[@n].Lote" value="@l.Lote" maxlength="30" required aria-label="Número de lote" />
+    </td>
+    <td data-label="Cantidad">
+        <input type="number" class="linea__cantidad num" name="Lineas[@n].Cantidad"
+               value="@(l.Cantidad > 0 ? l.Cantidad.ToString(CultureInfo.InvariantCulture) : "")"
+               min="0.001" step="any" inputmode="decimal" required aria-label="Cantidad" />
+    </td>
+    <td data-label="Costo unitario">
+        <input type="number" class="linea__precio num" name="Lineas[@n].PrecioUnitario"
+               value="@(l.PrecioUnitario > 0 ? l.PrecioUnitario.ToString(CultureInfo.InvariantCulture) : "")"
+               min="0.01" step="any" inputmode="decimal" required aria-label="Costo unitario" />
+    </td>
+    <td data-label="Precio de venta">
+        <input type="number" class="linea__venta num" name="Lineas[@n].PrecioVenta"
+               value="@(l.PrecioVenta > 0 ? l.PrecioVenta.ToString(CultureInfo.InvariantCulture) : "")"
+               min="0.01" step="any" inputmode="decimal" required aria-label="Precio de venta" />
+    </td>
+    <td data-label="Impuesto">
+        <select class="linea__impuesto" name="Lineas[@n].ImpuestoId" aria-label="Impuesto">
+            @foreach (var imp in Model.Impuestos)
+            {
+                <option value="@imp.Id" data-tasa="@imp.Tasa.ToString(CultureInfo.InvariantCulture)" selected="@(imp.Id == l.ImpuestoId)">@imp.Nombre</option>
+            }
+        </select>
+    </td>
+    <td class="linea__monto" data-label="Subtotal"><output class="linea__subtotal">0.00</output></td>
+    <td class="linea__monto" data-label="ITBIS"><output class="linea__itbis">0.00</output></td>
+    <td class="linea__monto" data-label="Total"><output class="linea__total">0.00</output></td>
+    <td class="linea__acciones">
+        <button type="button" class="btn btn--quitar" aria-label="Quitar este artículo">Quitar</button>
+    </td>
+</tr>

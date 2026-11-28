@@ -1,0 +1,174 @@
+@using System.Globalization
+@using System.Text.Json
+@model Inventario.ViewModels.EstadisticasIndexViewModel
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/estadisticas.css" asp-append-version="true" />
+
+}
+
+@{
+    ViewData["Title"] = "Estadísticas de venta";
+    CultureInfo? inv = CultureInfo.InvariantCulture;
+    var serieJson = JsonSerializer.Serialize(Model.SerieDiaria);
+}
+
+<section class="est-page est-anim-entrada">
+    <header class="est-header no-print">
+        <div>
+            <h1>Estadísticas de venta</h1>
+            <p class="est-sub">Rendimiento, reembolsos, subidas y bajadas de margen en tu negocio.</p>
+        </div>
+        <div class="est-acciones-top">
+            <button type="button" id="btnImprimirPaquete" class="est-btn est-btn-secundario">Imprimir paquete</button>
+        </div>
+    </header>
+
+    <form method="get" asp-action="Index" class="est-filtro-barra no-print">
+        <div class="est-campo">
+            <label for="desde">Desde</label>
+            <input id="desde" name="desde" type="date" value="@Model.Desde.ToString("yyyy-MM-dd", inv)" />
+        </div>
+        <div class="est-campo">
+            <label for="hasta">Hasta</label>
+            <input id="hasta" name="hasta" type="date" value="@Model.Hasta.ToString("yyyy-MM-dd", inv)" />
+        </div>
+        <button type="submit" class="est-btn est-btn-vino">Aplicar rango</button>
+    </form>
+
+    <div class="est-kpis">
+        <article class="est-kpi est-kpi-verde est-anim-card">
+            <span>Ventas emitidas</span>
+            <strong>RD$ @Model.TotalVentasEmitidas.ToString("N2", inv)</strong>
+            <small>@Model.FacturasEmitidas facturas</small>
+        </article>
+        <article class="est-kpi est-kpi-vino est-anim-card">
+            <span>Reembolsos totales</span>
+            <strong>RD$ @Model.TotalReembolsos.ToString("N2", inv)</strong>
+            <small>@Model.FacturasAnuladas anuladas · @Model.ReembolsosIndividuales dev. línea</small>
+        </article>
+        <article class="est-kpi est-kpi-grafito est-anim-card">
+            <span>Venta neta</span>
+            <strong>RD$ @Model.VentaNeta.ToString("N2", inv)</strong>
+            <small>Emitidas menos reembolsos</small>
+        </article>
+    </div>
+
+    <div class="est-grid-graficos est-anim-card">
+        <article class="est-card">
+            <h2>Ventas vs. Reembolsos (diario)</h2>
+            <canvas id="canvasBarras" height="220"></canvas>
+        </article>
+        <article class="est-card">
+            <h2>Tendencia de Venta Neta</h2>
+            <canvas id="canvasLinea" height="220"></canvas>
+        </article>
+        <article class="est-card est-card-full">
+            <h2>Participación de Venta Neta por Día</h2>
+            <canvas id="canvasDona" height="200"></canvas>
+        </article>
+    </div>
+
+    <div class="est-rankings est-anim-card">
+        <article class="est-card">
+            <h2>Subidas: Más vendidos</h2>
+            @if (Model.TopMasVendidos.Count == 0)
+            {
+                <p class="est-vacio">Sin ventas registradas en este rango.</p>
+            }
+            else
+            {
+                <table class="est-tabla">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Unid.</th>
+                            <th>Margen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.TopMasVendidos)
+                        {
+                            <tr>
+                                <td>@p.Emoji @p.Articulo</td>
+                                <td>@p.UnidadesVendidas.ToString("0.###", inv)</td>
+                                <td class="est-pos">RD$ @p.MargenNeto.ToString("N2", inv) (@p.MargenPorcentaje.ToString("0.#", inv)%)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </article>
+
+        <article class="est-card">
+            <h2>Bajadas: Menor margen / Salida lenta</h2>
+            @if (Model.BajadasMargenYLentaSalida.Count == 0)
+            {
+                <p class="est-vacio">Sin datos suficientes en este rango.</p>
+            }
+            else
+            {
+                <table class="est-tabla">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Unid.</th>
+                            <th>Margen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.BajadasMargenYLentaSalida)
+                        {
+                            <tr>
+                                <td>@p.Emoji @p.Articulo</td>
+                                <td>@p.UnidadesVendidas.ToString("0.###", inv)</td>
+                                <td class="est-neg">RD$ @p.MargenNeto.ToString("N2", inv) (@p.MargenPorcentaje.ToString("0.#", inv)%)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </article>
+    </div>
+
+    <section class="est-acordeones est-anim-card">
+        <h2>Desglose por Mes y Semanas</h2>
+        @foreach (var mes in Model.Meses)
+        {
+            <details class="est-mes">
+                <summary class="est-mes-resumen">
+                    <span class="est-mes-titulo">@mes.EtiquetaMes</span>
+                    <span class="est-mes-cifras">
+                        Emitidas: <strong>RD$ @mes.VentasEmitidas.ToString("N2", inv)</strong> ·
+                        Reembolsos: <strong>RD$ @mes.Reembolsos.ToString("N2", inv)</strong> ·
+                        Neta: <strong>RD$ @mes.VentaNeta.ToString("N2", inv)</strong>
+                    </span>
+                </summary>
+                <div class="est-semanas-lista">
+                    @foreach (var sem in mes.Semanas)
+                    {
+                        <div class="est-semana-fila">
+                            <div class="est-semana-info">
+                                <strong>Semana @sem.NumeroSemana (@sem.EtiquetaRango)</strong>
+                                @if (sem.EsSemanaActual)
+                                {
+                                    <span class="est-badge-actual">En curso</span>
+                                }
+                                <small>@sem.CantidadFacturas facturas · Neta: RD$ @sem.VentaNeta.ToString("N2", inv)</small>
+                            </div>
+                            <a class="est-btn est-btn-pdf"
+                               asp-action="PdfSemanal"
+                               asp-route-inicio="@sem.Inicio.ToString("yyyy-MM-dd", inv)"
+                               asp-route-fin="@sem.Fin.ToString("yyyy-MM-dd", inv)">
+                                PDF Semanal
+                            </a>
+                        </div>
+                    }
+                </div>
+            </details>
+        }
+    </section>
+</section>
+
+<div id="estDatosSerie" data-serie="@serieJson" hidden></div>
+<script src="~/js/estadisticas.js" asp-append-version="true"></script>

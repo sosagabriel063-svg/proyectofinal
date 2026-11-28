@@ -1,0 +1,142 @@
+@model Inventario.ViewModels.PerfilEmpresaViewModel
+@{
+    ViewData["Title"] = "Inicio";
+    var colorPrimario = string.IsNullOrWhiteSpace(Model?.ColorPrimario) ? "#ad405b" : Model.ColorPrimario;
+    var colorFondo = string.IsNullOrWhiteSpace(Model?.ColorFondo) ? "#6d3a46" : Model.ColorFondo;
+    ViewData["ColorPrimario"] = colorPrimario;
+    ViewData["ColorFondo"] = colorFondo;
+}
+
+<div id="tema-datos" data-primario="@colorPrimario" data-fondo="@colorFondo" hidden></div>
+
+<div class="bg-spotlight" id="spotlight"></div>
+<canvas id="bg-canvas"></canvas>
+
+<section class="dashboard">
+    <div class="dashboard__intro">
+        <h2 class="dashboard__title">Inventario</h2>
+    </div>
+
+    <div class="modules">
+        <a class="module module--vender" asp-controller="Ventas" asp-action="index" data-msg="¡A facturar ventas! 💸" data-color="#34c759">
+            <div class="card-glare"></div>
+            <span class="module__icon" aria-hidden="true">
+                <svg class="icon-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="20" r="1.5" />
+                    <circle cx="18" cy="20" r="1.5" />
+                    <path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6" />
+                </svg>
+            </span>
+            <h3 class="module__title">Vender</h3>
+            <p class="module__text">Registra las ventas y cobra a tus clientes.</p>
+        </a>
+
+        <a class="module module--almacen" asp-controller="Productos" asp-action="Registrar" data-msg="¡Cajas y stock listos! 📦" data-color="#0a84ff">
+            <div class="card-glare"></div>
+            <span class="module__icon" aria-hidden="true">
+                <svg class="icon-box-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
+                    <path d="M3 8l9 5 9-5" />
+                    <path d="M12 13v8" />
+                </svg>
+            </span>
+            <h3 class="module__title">Almacenar productos</h3>
+            <p class="module__text">Agrega productos y controla cuántos tienes en existencia.</p>
+        </a>
+
+        <a class="module module--estadisticas" asp-controller="Estadisticas" asp-action="Index" data-msg="¡Mira esas ganancias! 📊" data-color="#ff9f0a">
+            <div class="card-glare"></div>
+            <span class="module__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path class="bar-1" d="M4 20V11" />
+                    <path class="bar-2" d="M10 20V4" />
+                    <path class="bar-3" d="M16 20v-6" />
+                    <path d="M22 20H2" />
+                </svg>
+            </span>
+            <h3 class="module__title">Estadísticas de venta</h3>
+            <p class="module__text">Consulta cuánto y qué vendes, con reportes por fecha.</p>
+        </a>
+    </div>
+</section>
+
+<div class="mascot-wrapper" id="mascot" title="¡Hazme clic!">
+    <div class="speech-bubble" id="speech">¡Hola! ¿Qué módulo abrimos?</div>
+    <svg class="mascot-svg" viewBox="0 0 150 160">
+        <ellipse cx="75" cy="152" rx="34" ry="6" fill="rgba(0,0,0,0.35)" />
+        <line x1="75" y1="18" x2="75" y2="6" stroke="#1c1c1e" stroke-width="4" stroke-linecap="round" />
+        <circle id="antenna-light" cx="75" cy="6" r="5.5" fill="@colorPrimario" stroke="#1c1c1e" stroke-width="2.5" />
+        <path d="M 38 92 Q 20 98 25 112" fill="none" stroke="#1c1c1e" stroke-width="7" stroke-linecap="round" />
+        <g transform="translate(10, 96) rotate(-10)">
+            <rect x="0" y="0" width="26" height="22" rx="4" fill="#d49b6a" stroke="#1c1c1e" stroke-width="2.5" />
+            <line x1="0" y1="8" x2="26" y2="8" stroke="#1c1c1e" stroke-width="2" />
+            <line x1="13" y1="0" x2="13" y2="8" stroke="#1c1c1e" stroke-width="2" />
+        </g>
+        <g class="arm-wave">
+            <path d="M 112 92 Q 134 84 132 64" fill="none" stroke="#1c1c1e" stroke-width="7" stroke-linecap="round" />
+            <circle cx="132" cy="61" r="7" fill="#a8a8ad" stroke="#1c1c1e" stroke-width="2.5" />
+        </g>
+        <rect x="44" y="82" width="62" height="46" rx="14" fill="#a8a8ad" stroke="#1c1c1e" stroke-width="3.2" />
+        <rect x="56" y="93" width="38" height="22" rx="6" fill="#3b3b42" stroke="#1c1c1e" stroke-width="2" />
+        <circle cx="65" cy="104" r="3.5" fill="#34c759" />
+        <circle cx="75" cy="104" r="3.5" fill="#0a84ff" />
+        <circle cx="85" cy="104" r="3.5" fill="#ff9f0a" />
+        <path d="M 60 128 L 58 142 M 90 128 L 92 142" stroke="#1c1c1e" stroke-width="6.5" stroke-linecap="round" />
+        <rect class="mascot-accent" x="48" y="138" width="16" height="8" rx="4" fill="@colorPrimario" stroke="#1c1c1e" stroke-width="2.2" />
+        <rect class="mascot-accent" x="86" y="138" width="16" height="8" rx="4" fill="@colorPrimario" stroke="#1c1c1e" stroke-width="2.2" />
+        <rect x="33" y="18" width="84" height="66" rx="22" fill="#a8a8ad" stroke="#1c1c1e" stroke-width="3.5" />
+        <path class="mascot-accent" d="M 38 28 Q 75 10 112 28 L 122 33 Q 75 26 35 33 Z" fill="@colorPrimario" stroke="#1c1c1e" stroke-width="2.8" />
+        <rect x="43" y="34" width="64" height="42" rx="13" fill="#222226" stroke="#1c1c1e" stroke-width="2.5" />
+        <circle cx="60" cy="52" r="10.5" fill="#ffffff" />
+        <circle id="pupil-l" cx="60" cy="52" r="5.2" fill="#1c1c1e" />
+        <circle cx="62" cy="49.5" r="2" fill="#ffffff" />
+        <rect class="eyelid" x="49" y="41" width="22" height="22" rx="10" fill="#222226" />
+        <circle cx="90" cy="52" r="10.5" fill="#ffffff" />
+        <circle id="pupil-r" cx="90" cy="52" r="5.2" fill="#1c1c1e" />
+        <circle cx="92" cy="49.5" r="2" fill="#ffffff" />
+        <rect class="eyelid" x="79" y="41" width="22" height="22" rx="10" fill="#222226" />
+        <path d="M 67 66 Q 75 73 83 66" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" />
+    </svg>
+</div>
+
+<button type="button" id="btn-abrir-pers" class="btn-flotante-pers">
+    🎨 Personalizar
+</button>
+
+<div id="modal-pers" class="modal-pers-overlay">
+    <div class="modal-pers-caja">
+        <div class="modal-pers-top">
+            <h3>Personalizar</h3>
+            <button type="button" id="btn-cerrar-pers" class="modal-pers-close">✕</button>
+        </div>
+
+        <form asp-controller="Home" asp-action="Personalizar" method="post" enctype="multipart/form-data">
+            <div class="modal-pers-colores">
+                <div class="modal-pers-campo">
+                    <label>Color principal</label>
+                    <input type="color" id="inp-color-primario" name="colorPrimario" value="@colorPrimario" />
+                </div>
+                <div class="modal-pers-campo">
+                    <label>Color de fondo</label>
+                    <input type="color" id="inp-color-fondo" name="colorFondo" value="@colorFondo" />
+                </div>
+            </div>
+
+            <div class="modal-pers-campo">
+                <label>Logo de la empresa</label>
+                <input type="file" name="logo" accept="image/*" />
+                @if (!string.IsNullOrWhiteSpace(Model?.LogoRuta))
+                {
+                    <img src="@Model.LogoRuta" alt="Logo" class="modal-pers-logo-preview" />
+                }
+            </div>
+
+            <button type="submit" class="btn btn--primary">Guardar</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/index-anim.js" asp-append-version="true"></script>
+    <script src="~/js/personalizar.js" asp-append-version="true" defer></script>
+}

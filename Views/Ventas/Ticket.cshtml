@@ -1,0 +1,115 @@
+@using System.Globalization
+@model Inventario.Models.Venta
+@{
+    Layout = null;
+    var inv = CultureInfo.InvariantCulture;
+    var local = Model.FechaHora.AddHours(-4); // hora de República Dominicana
+    var anulada = Model.Estado == Inventario.Models.Venta.Anulada;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Factura @Model.Ncf</title>
+    <link rel="stylesheet" href="~/css/ticket.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="barra no-imprimir">
+        <button type="button" id="imprimir" class="boton">Imprimir</button>
+        <a class="boton boton--claro" asp-controller="Ventas" asp-action="Index">Volver a Vender</a>
+    </div>
+
+    <main class="ticket">
+        @if (anulada)
+        {
+            <p class="ticket__anulada">ANULADA</p>
+        }
+
+        <header class="ticket__cabecera">
+            <h1 class="ticket__empresa">@Model.EmpresaNombre</h1>
+            <p>@Model.EmpresaUbicacion</p>
+            <p>Teléfono: @Model.EmpresaTelefono</p>
+            @if (!string.IsNullOrWhiteSpace(Model.EmpresaRnc))
+            {
+                <p>RNC: @Model.EmpresaRnc</p>
+            }
+        </header>
+
+        <hr class="ticket__linea" />
+
+        <section class="ticket__datos">
+            <p>Fecha: @local.ToString("dd/MM/yyyy hh:mm tt", inv)</p>
+            <p class="ticket__comprobante">@Model.DescripcionComprobante</p>
+            <p>NCF: @Model.Ncf</p>
+            @if (Model.NcfVence is { } vence)
+            {
+                <p>Válido hasta: @vence.ToString("dd/MM/yyyy")</p>
+            }
+            <p>Vendedor: @Model.VendedorNombre</p>
+            <p>Cliente: @Model.ClienteNombre</p>
+            @if (!string.IsNullOrWhiteSpace(Model.ClienteDocumento))
+            {
+                <p>RNC/Cédula: @Model.ClienteDocumento</p>
+            }
+            <p>Forma de pago: Contado - @Model.FormaPago</p>
+        </section>
+
+        <hr class="ticket__linea ticket__linea--rayas" />
+
+        <table class="ticket__lineas">
+            <thead>
+                <tr>
+                    <th>DESCRIPCIÓN</th>
+                    <th class="num">ITBIS</th>
+                    <th class="num">VALOR</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var l in Model.Lineas)
+                {
+                    <tr>
+                        <td>
+                            @l.Cantidad.ToString("0.###", inv) x @l.Descripcion
+                            <span class="ticket__detalle">Lote @l.Lote - @l.PrecioUnitario.ToString("N2", inv) c/u</span>
+                        </td>
+                        <td class="num">@l.Itbis.ToString("N2", inv)</td>
+                        <td class="num">@l.Subtotal.ToString("N2", inv)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <hr class="ticket__linea ticket__linea--rayas" />
+
+        <dl class="ticket__totales">
+            <div><dt>Subtotal:</dt><dd>@Model.Subtotal.ToString("N2", inv)</dd></div>
+            <div><dt>ITBIS:</dt><dd>@Model.Itbis.ToString("N2", inv)</dd></div>
+            <div class="ticket__total"><dt>TOTAL A PAGAR</dt><dd>@Model.Total.ToString("N2", inv)</dd></div>
+        </dl>
+
+        @if (Model.EfectivoRecibido is { } recibido)
+        {
+            <hr class="ticket__linea ticket__linea--rayas" />
+            <dl class="ticket__totales">
+                <div><dt>Efectivo:</dt><dd>@recibido.ToString("N2", inv)</dd></div>
+                <div><dt>Cambio:</dt><dd>@((Model.Cambio ?? 0m).ToString("N2", inv))</dd></div>
+            </dl>
+        }
+
+        @if (anulada)
+        {
+            <hr class="ticket__linea ticket__linea--rayas" />
+            <p class="ticket__motivo">Anulada: @Model.MotivoAnulacion</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.EmpresaEslogan))
+        {
+            <hr class="ticket__linea ticket__linea--rayas" />
+            <p class="ticket__eslogan">@Model.EmpresaEslogan</p>
+        }
+    </main>
+
+    <script src="~/js/ticket.js" asp-append-version="true" defer></script>
+</body>
+</html>

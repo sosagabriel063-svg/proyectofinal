@@ -1,0 +1,164 @@
+/* Usa directamente las variables de :root en site.css */
+.login-split {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 840px;
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    background: var(--superficie);
+    border-top: 5px solid var(--vino-vivo);
+    border-radius: var(--radio);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    animation: cardPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* ----- Panel izquierdo: escenario y mascota ----- */
+.login-stage {
+    --mx: 50%;
+    --my: 50%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background:
+        radial-gradient(circle 190px at var(--mx) var(--my), rgba(173, 64, 91, 0.38), transparent 72%),
+        linear-gradient(160deg, var(--grafito) 0%, #232329 55%, var(--vino-oscuro) 100%);
+    border-right: 1px solid rgba(61, 27, 30, 0.35);
+    overflow: hidden;
+    user-select: none;
+}
+
+.bot-escena {
+    width: 165px;
+    height: 165px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: mascotFloat 3.4s ease-in-out infinite;
+}
+
+.bot-cabeza {
+    width: 148px;
+    height: 148px;
+    transform: rotate(-26deg);
+    transform-origin: 50% 55%;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bot-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.55));
+}
+
+.bot-casco,
+.bot-oreja,
+.bot-antena {
+    fill: #f4f4f7;
+}
+
+.bot-visor {
+    fill: var(--grafito);
+    stroke: var(--gris-medio);
+    stroke-width: 2;
+    transition: stroke 0.25s ease;
+}
+
+.bot-ojo-x {
+    stroke: #f4f4f7;
+    stroke-width: 4.2;
+    stroke-linecap: round;
+    opacity: 1;
+    transition: opacity 0.2s ease, stroke 0.2s ease;
+}
+
+.bot-ojos-vivos {
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.1s ease-out;
+}
+
+.bot-ojo-vivo {
+    fill: #ffffff;
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.8));
+}
+
+/* Estado activo (mouse encima o escribiendo usuario) */
+.login-split.is-awake .bot-visor {
+    stroke: var(--vino-vivo);
+}
+
+.login-split.is-awake .bot-ojo-x {
+    opacity: 0;
+}
+
+.login-split.is-awake .bot-ojos-vivos {
+    opacity: 1;
+}
+
+/* Estado clave (oculta mirada con X vino) */
+.login-split.is-secret .bot-cabeza {
+    transform: rotate(-26deg) !important;
+}
+
+.login-split.is-secret .bot-ojos-vivos {
+    opacity: 0;
+}
+
+.login-split.is-secret .bot-ojo-x {
+    opacity: 1;
+    stroke: var(--vino-vivo);
+}
+
+/* ----- Panel derecho: reutiliza tu .card intacta ----- */
+.login-split .card {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    border-top: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* Corrige el h2 tenue de site.css solo dentro del login */
+.login-split .card__title {
+    color: var(--texto);
+    font-family: inherit;
+    font-weight: 700;
+}
+
+.login-split .field input {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-split .field input:focus {
+    outline: none;
+    border-color: var(--vino-vivo);
+    box-shadow: 0 0 0 3px rgba(173, 64, 91, 0.25);
+}
+
+.login-split .btn--primary {
+    transition: background-color 0.18s ease, transform 0.12s ease;
+}
+
+.login-split .btn--primary:hover {
+    transform: translateY(-1px);
+}
+
+@media (max-width: 720px) {
+    .login-split {
+        grid-template-columns: 1fr;
+    }
+    .login-stage {
+        padding: 1.5rem;
+        border-right: 0;
+        border-bottom: 1px solid rgba(61, 27, 30, 0.35);
+    }
+}

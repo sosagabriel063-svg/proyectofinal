@@ -1,0 +1,95 @@
+/* ==========================================================
+   ticket.css  -  factura en ticket térmico de 80 mm
+   ========================================================== */
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 1rem;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #000000;
+    background: #d9d9de; /* solo se ve en pantalla */
+}
+
+/* Barra con los botones: solo en pantalla */
+.barra { display: flex; justify-content: center; gap: 0.6rem; margin-bottom: 1rem; }
+.boton {
+    padding: 0.6rem 1.2rem;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    text-decoration: none;
+    background: #8e2c45;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.boton:hover { background: #741f36; }
+.boton--claro { color: #1c1c1e; background: #ffffff; border: 1px solid #b9b9c0; }
+.boton--claro:hover { background: #f1f1f4; }
+
+/* El ticket: 80 mm de ancho */
+.ticket {
+    position: relative;
+    width: 80mm;
+    margin: 0 auto;
+    padding: 4mm;
+    background: #ffffff;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+}
+
+.ticket p { margin: 0; }
+
+/* Encabezado: nombre y datos de la empresa */
+.ticket__cabecera { text-align: center; }
+.ticket__empresa { margin: 0 0 2mm; font-size: 18px; line-height: 1.15; }
+
+/* Líneas separadoras */
+.ticket__linea { margin: 2.5mm 0; border: 0; border-top: 1px solid #000000; }
+.ticket__linea--rayas { border-top: 1px dashed #000000; }
+
+/* Datos de la factura */
+.ticket__datos { text-align: center; }
+.ticket__comprobante { font-weight: 700; text-transform: uppercase; }
+
+/* Tabla de productos */
+.ticket__lineas { width: 100%; border-collapse: collapse; }
+.ticket__lineas th { padding-bottom: 1.5mm; text-align: left; font-size: 11px; }
+.ticket__lineas td { padding: 1mm 0; vertical-align: top; }
+.ticket__lineas .num { text-align: right; white-space: nowrap; padding-left: 2mm; }
+.ticket__detalle { display: block; font-size: 10px; }
+
+/* Totales */
+.ticket__totales { margin: 0; }
+.ticket__totales div { display: flex; justify-content: space-between; }
+.ticket__totales dt,
+.ticket__totales dd { margin: 0; }
+.ticket__total { margin-top: 1mm; font-size: 14px; font-weight: 700; }
+
+/* Pie */
+.ticket__eslogan { text-align: center; font-style: italic; }
+.ticket__motivo { font-size: 11px; }
+
+/* Marca de factura anulada */
+.ticket__anulada {
+    margin-bottom: 2mm !important;
+    padding: 1mm;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    border: 2px solid #000000;
+}
+
+/* ---------- Al imprimir ---------- */
+@page { size: 80mm auto; margin: 2mm; }
+
+@media print {
+    body { padding: 0; background: #ffffff; }
+    .no-imprimir { display: none !important; }
+    .ticket { width: 100%; margin: 0; padding: 0; box-shadow: none; }
+}
